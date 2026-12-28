@@ -26,6 +26,9 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.big,.btn,.key{font-family:"Baloo 2",Nunito,system-ui,sans-serif}
 .wrap{max-width:1180px;margin:0 auto;padding:8px max(16px,3vw) 24px}
+/* na celé obrazovce je souboj vycentrovaný i na výšku; když je vyšší než obrazovka, začíná nahoře (auto okraje se zmenší na 0) */
+:root:fullscreen body,:root:-webkit-full-screen body{min-height:100vh;display:flex;flex-direction:column}
+:root:fullscreen .wrap,:root:-webkit-full-screen .wrap{margin:auto;box-sizing:border-box;width:min(100%,calc(1180px + 2*max(16px,3vw)));max-width:none}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-bottom:8px}
 .top h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0}
 .endb{margin-left:auto}.top .listb{margin-left:0;border-color:var(--blue);color:var(--blue)}.top .listb:hover{background:var(--blue);color:#fff}
@@ -1708,10 +1711,11 @@ flowers();gateInit();duelInit();needLogin();
 }
 </script>
 <script>
-/* Celá obrazovka: při hraní není vidět adresa prohlížeče. Prohlížeč to dovolí až po kliknutí nebo klávese, proto se zapíná při každém dotyku, když zrovna není zapnutá. */
+/* Celá obrazovka: při hraní není vidět adresa prohlížeče. Prohlížeč to dovolí až po kliknutí nebo klávese, proto se zapíná při každém dotyku, když zrovna není zapnutá.
+   Zapíná se až po kliknutí (ne už při stisku), aby přepnutí nespolklo první stisknuté tlačítko nebo číslici. */
 (function(){var d=document,e=d.documentElement;
 function cela(){if(d.fullscreenElement||d.webkitFullscreenElement)return;var r=e.requestFullscreen||e.webkitRequestFullscreen;if(!r)return;try{var p=r.call(e,{navigationUI:'hide'});if(p&&p.catch)p.catch(function(){})}catch(_){}}
-d.addEventListener('pointerdown',cela,true);d.addEventListener('keydown',function(ev){if(ev.key!=='Escape')cela()},true);})();
+d.addEventListener('click',cela,true);d.addEventListener('keydown',function(ev){if(ev.key!=='Escape')cela()},true);})();
 </script>
 </body>
 </html>
