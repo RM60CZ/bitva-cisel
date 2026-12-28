@@ -198,6 +198,7 @@ h1,h2,.big,.btn,.key{font-family:"Baloo 2",Nunito,system-ui,sans-serif}
 .pop{position:absolute;font:800 30px "Baloo 2",sans-serif;color:var(--coral);paint-order:stroke;-webkit-text-stroke:5px #fff;top:30%;animation:up .9s forwards;pointer-events:none}
 .pop.g{color:var(--green)}
 @keyframes up{to{transform:translateY(-40px);opacity:0}}
+.modal.solid{background:var(--bg)}
 .modal{position:fixed;inset:0;background:color-mix(in srgb,#000 45%,transparent);display:none;place-items:center;padding:16px;z-index:9}
 /* přihlášení: Kdo hraje?, PIN, rodičovský režim */
 .gate{position:fixed;inset:0;z-index:8;background:var(--bg);display:none;place-items:center;padding:16px;overflow:auto}.gate.on{display:grid}
@@ -577,7 +578,8 @@ function submit(gu,hide){
 
 // Zavřít (tlačítko s id) přesune nahoru vedle nadpisu okna
 function mhead(id){const h=$('box').querySelector('h2'),x=$(id);if(!h||!x)return;const d=document.createElement('div');d.className='mhead';h.before(d);d.append(h,x)}
-function modal(html,wide){$('box').className='box'+(wide?' wide':'');$('box').innerHTML=html;$('modal').classList.add('on');const b=$('box').querySelector('button');b&&b.focus()}
+// pozvaný host, který ještě není v souboji, nevidí pod oknem hru: pozadí okna je plné (jméno, kód hry, Jak hrát?, Moje souboje)
+function modal(html,wide){$('modal').classList.toggle('solid',!DUEL&&!canNew());$('box').className='box'+(wide?' wide':'');$('box').innerHTML=html;$('modal').classList.add('on');const b=$('box').querySelector('button');b&&b.focus()}
 function walk(out,done){
   const el=$('mon'),m=MONS[S.m],wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
   el.dataset.anim='1';el.style.visibility='';el.innerHTML=monSVG(m,out?S.monSad:false,true);
