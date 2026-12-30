@@ -749,6 +749,8 @@ function hlasPovely(text,des){
     const k=hlasPovely(text,dmNow()>0);
     if(!k||!k.length||k[0]==='start')return;
     lastAct=Date.now();
+    // nuly na začátku čísla se nepíšou (mimo výsledek, který nulou opravdu začíná: 0 nebo 0,66)
+    if((S.red||!S.ans)&&String(S.q.res)[0]!=='0'){while(k[0]==='0')k.shift();if(!k.length)return}
     if(/^[\d,]$/.test(k[0])&&!S.red){const zbyva=String(S.q.res).replace(',','').length-S.ans.replace(',','').length,n=k.filter(x=>x!==',').length;
       if(n>zbyva)return}
     k.forEach(press)}
