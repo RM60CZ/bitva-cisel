@@ -289,6 +289,10 @@ body.idleq #task{visibility:hidden}
 
 @media(max-width:760px){.play{grid-template-columns:minmax(0,1fr)}.play .panel:last-child{order:-1}.bar{width:calc(50% - 18px);box-sizing:border-box;padding:4px 8px 6px}.bar b{font-size:13px}.arena{height:clamp(170px,min(62vw,32vh),320px)}.intro{top:clamp(62px,28%,96px);gap:8px;width:min(56%,320px)}.play .panel:last-child:has(.chat:not([hidden])){order:0}body.hraje .road,body.hraje .hovor.blk{display:none}.yes{min-height:40px}}@media(max-height:500px) and (orientation:landscape){body.hraje .road,body.hraje .hovor.blk{display:none}.arena{height:clamp(120px,34vh,200px)}}
 @media(max-width:420px){.seg button{padding:8px 9px;font-size:14px}.key{min-height:52px}}
+.top #micb[hidden],.heard[hidden]{display:none}.top #micb{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;min-height:48px;min-width:92px;padding:2px 12px;font-size:16px}#micb small{font-size:12px}
+#micb.ceka small{animation:ceka 1.6s ease-in-out infinite}@keyframes ceka{50%{opacity:.25}}
+.top #micb[aria-pressed=false]{background:transparent}
+.top #micb[aria-pressed=true],.top #micb[aria-pressed=true]:hover{background:var(--blue);border-color:var(--blue);color:#fff}.heard{margin:4px 0;font-weight:800;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -297,6 +301,7 @@ body.idleq #task{visibility:hidden}
     <h1>Kouzelné počty – souboj</h1>
     <div class="whob trbx"><button class="endb listb trb" id="trb">Trénink za předchozích 10 dní</button><button class="endb listb trb" id="trd">Trénink dnes</button></div>
     <button class="endb listb helpb" id="helpb">Jak hrát?</button>
+    <button class="endb listb" id="micb" type="button" aria-pressed="false" title="Ovládání hlasem. Prohlížeč může zvuk posílat k rozpoznání na servery svého výrobce." hidden><span>🎤 Hlas</span><small>vypnuto</small></button>
     <div class="seg themes" id="theme" role="group" aria-label="Vzhled"><button data-t="light" aria-label="Světlý režim" title="Světlý režim">☀️</button><button data-t="dark" aria-label="Tmavý režim" title="Tmavý režim">🌙</button></div>
     <button class="endb listb trb" id="histb">Moje souboje</button>
     <button class="endb duelb" id="duelb">VÝSLEDKY</button>
@@ -338,6 +343,7 @@ body.idleq #task{visibility:hidden}
       <div class="clock"><span>Tento příklad <b id="tq">0 s</b></span><span>Souboj <b id="tf">0:00</b></span></div>
       <p class="msg" id="msg" aria-live="polite"></p>
       <div class="meta"><span id="streak"></span></div>
+      <p class="heard" id="heard" aria-live="polite" hidden></p>
       <div class="sets">
       <div class="setg">
         <span class="pair"><label for="pc">Počet příkladů</label><select class="sel" id="pc"><option value="3">3</option><option value="5">5</option><option value="10">10</option><option value="15">15</option></select></span>
@@ -707,6 +713,63 @@ function press(k){if(WATCH)return;
   if(/^\d$/.test(k)&&dg()===L){if(nrm(S.ans)===nrm(S.q.res)){submit();return}busy=true;setTimeout(()=>{busy=false;submit()},280)}
 }
 
+// ===== OVLÁDÁNÍ HLASEM: výsledek se diktuje po číslicích =====
+const CISLA={nula:'0',nulu:'0',jedna:'1','jednu':'1','jeden':'1','jednička':'1',dva:'2','dvě':'2',dvojka:'2','tři':'3','trojka':'3','čtyři':'4','čtyřka':'4','pět':'5','pětka':'5','šest':'6','šestka':'6',sedm:'7',sedum:'7',sedmička:'7',sedmicka:'7',osm:'8',osum:'8',osmička:'8','devět':'9','devítka':'9',dvojnula:'00',trojnula:'000'};
+// z rozpoznané věty udělá povely pro hru; cokoli neznámého (sto, tisíc, milion…) zahodí celou větu, aby se nezapsalo špatné číslo
+function hlasPovely(text,des){
+  let t=' '+String(text).toLowerCase().trim().replace(/[!?;:]/g,' ').replace(/\.+(\s|$)/g,' ')+' ';
+  if(/ nev[ií]m /.test(t))return['nevim'];
+  // „zpět“ smaže číslici vlevo od kurzoru
+  if(/ (zpět|zpátky) /.test(t))return['del'];
+  // „smazat“ smaže celý výsledek
+  if(/ (smazat|smaž|znovu) /.test(t))return['clr'];
+  // „start“ platí jen řečeno samotné, aby hru nespustilo povídání
+  if(/^ start $/.test(t))return['start'];
+  t=des?t.replace(/ (čárka|celá|celých) /g,' , ').replace(/(\d)\.(\d)/g,'$1,$2'):t.replace(/(\d)[.,](?=\d)/g,'$1');
+  const w=t.replace(/,/g,des?' , ':' ').split(/[\s\u00a0-]+/).filter(Boolean),out=[];
+  for(let i=0;i<w.length;i++){
+    const x=w[i],d=/^\d+$/.test(x)?x:CISLA[x],dalsi=w[i+1]||'';
+    // „dvě nuly“, „3 nuly“: tolik nul za sebou
+    if(d&&d.length===1&&+d>1&&/^(nuly|nul)$/.test(dalsi)){out.push(...'0'.repeat(+d));i++}
+    else if(d)out.push(...d);
+    else if(x===','&&des)out.push(',');
+    else return null}
+  return out}
+(function(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$('micb');if(!SR)return;
+  let rec=null,popis='';
+  // porucha mikrofonu se píše pod zadání; co hra slyšela se neukazuje
+  const rekni=t=>{$('heard').hidden=!t;$('heard').textContent=t};
+  const pocita=()=>!!DUEL&&DUEL.state==='playing'&&!!S&&!!S.started&&!S.done&&!WATCH;
+  function konec(){if(rec){const r=rec;rec=null;r.onend=r.onresult=r.onerror=null;r.abort()}}
+  function slysim(text){
+    if(!pocita()||$('modal').classList.contains('on'))return;
+    const k=hlasPovely(text,dmNow()>0);
+    if(!k||!k.length||k[0]==='start')return;
+    lastAct=Date.now();
+    if(/^[\d,]$/.test(k[0])&&!S.red){const zbyva=String(S.q.res).replace(',','').length-S.ans.replace(',','').length,n=k.filter(x=>x!==',').length;
+      if(n>zbyva)return}
+    k.forEach(press)}
+  function poslouchej(){
+    const r=rec=new SR();r.lang='cs-CZ';r.continuous=true;r.interimResults=false;
+    r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)slysim(e.results[i][0].transcript.trim())};
+    r.onerror=e=>{if(e.error!=='no-speech'&&e.error!=='aborted')vypni(e.error==='not-allowed'?'Mikrofon není povolený.':'Rozpoznávání řeči teď nefunguje.')};
+    r.onend=()=>{if(rec===r)setTimeout(()=>{if(rec===r){rec=null;stav()}},300)};
+    try{r.start()}catch(_){rec=null}}
+  // vypnuto / připraven (před START se neposlouchá) / zapnuto (počítá se)
+  function stav(){
+    b.hidden=!DUEL;if(!DUEL&&HLASON)return vypni();
+    const p=HLASON&&pocita();if(p&&!rec)poslouchej();else if(!p&&rec)konec();
+    const t=!HLASON?'vypnuto':p?'zapnuto':'připraven';b.setAttribute('aria-pressed',String(HLASON));
+    b.classList.toggle('ceka',t==='připraven');if(t!==popis){popis=t;b.innerHTML='<span>🎤 Hlas</span><small>'+t+'</small>'}}
+  function vypni(t){HLASON=false;konec();rekni(t||'');stav();if(DUEL){hvCheck();hvRender()}}
+  b.onclick=async()=>{b.blur();if(HLASON){vypni();return}
+    // o mikrofon se řekne hned, ne až po START
+    try{const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop())}catch(_){rekni('Mikrofon není povolený.');return}
+    HLASON=true;rekni('');stav();hvCheck();hvRender()};
+  setInterval(stav,200);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&HLASON)vypni()});
+})();
 $('pad').innerHTML=['1','2','3','4','5','6','7','8','9','clr','0','pair','vzdat','nevim'].map(k=>k==='nevim'?'<button class="key nevim" data-k="nevim">NEVÍM</button>':k==='vzdat'?'<button class="key vzdat" data-k="vzdat" aria-label="Vzdávám hru">VZDÁVÁM<br>HRU</button>':k==='pair'?'<div class="kpair"><button class="key" data-k="," aria-label="Desetinná čárka">,</button><button class="key del" data-k="del" aria-label="Smazat číslici před kurzorem">⌫</button></div>':`<button class="key" data-k="${k}" aria-label="${k==='clr'?'Smazat celý výsledek a počítat znovu':k}">${k==='clr'?'C':k}</button>`).join('');
 // klepnutí do výsledku posune kurzor
 $('task').addEventListener('click',e=>{if(busy||WATCH||!S.started||S.done||S.shown||!e.target.closest('.ans'))return;const d=e.target.closest('[data-p]');let p=S.ans.length;if(d){const r=d.getBoundingClientRect();p=+d.dataset.p+(e.clientX>r.left+r.width/2?1:0)}S.cur=p;S.red=false;render()});
@@ -880,7 +943,8 @@ $('helpb').onclick=()=>{if(busy||$('modal').classList.contains('on')&&!$('dName'
 <li>Tlačítko <b>VZDÁVÁM HRU</b> vedle NEVÍM ukončí po potvrzení celou vaši hru; ve výsledcích bude, že jste se vzdali.</li>
 <li><b>Chat</b> je na místě číselných kláves, když se nepočítá. Po stisku „Připravit se na start“ zmizí a jsou tam klávesy. Kdo dopočítá, tomu se chat hned objeví a může psát; ostatní zprávy uvidí, až skončí také. Každá zpráva ukazuje, kdo ji poslal. Zprávy úplně zmizí minutu poté, co všichni dopočítají.</li>
 <li>Až dopočítáte, uvidíte <b>výsledky ostatních</b>. Kdo ještě počítá, je vidí až potom. Pořadí: méně NEVÍM, pak kratší čas. Opravený výsledek se počítá stejně jako správný napoprvé.</li>
-<li><b>🎧 Hovor</b> pod lištou s kódem: hráči pod stejným kódem spolu můžou mluvit. Prohlížeč se poprvé zeptá na mikrofon. Kdo počítá, je z hovoru odpojený: neslyší ostatní a ostatní neslyší jeho. Až dopočítá, připojí se zase sám. Zakladatel si v liště hovoru může vybrat, kdo smí mluvit i během počítání: <b>Nikdo</b> (ticho, tak je to na začátku), <b>Všichni se všemi</b> (během počítání mluví každý s každým), <b>Všichni se mnou</b> (všichni slyší zakladatele a můžou mu odpovídat, ale mezi sebou se neslyší), nebo jen zaškrtnutí hráči (slyší jen zakladatele a on je, ostatní mají ticho).</li>
+<li><b>Hlas:</b> výsledek se dá i nadiktovat. Klikni nahoře na <b>Hlas</b> a povol mikrofon: tlačítko zmodrá a je na něm <b>připraven</b>. Po <b>START</b> je na něm <b>zapnuto</b> a hra píše číslice po jedné (víc nul i jako <b>tři nuly</b>); <b>zpět</b> smaže jednu číslici, <b>smazat</b> celý výsledek, <b>nevím</b> je totéž co NEVÍM. Kdo má hlas zapnutý, je po START z hovoru odpojený, i když zakladatel mluvení povolil.</li>
+<li><b>🎧 Hovor</b> pod lištou s kódem: hráči pod stejným kódem spolu můžou mluvit. Prohlížeč se poprvé zeptá na mikrofon. Do stisku <b>START</b> si spolu můžou povídat ti, kdo na start čekají. Kdo počítá, je z hovoru odpojený: neslyší ostatní a ostatní neslyší jeho. Až dopočítá, připojí se zase sám. Zakladatel si v liště hovoru může vybrat, kdo smí mluvit i během počítání: <b>Nikdo</b> (ticho, tak je to na začátku), <b>Všichni se všemi</b> (během počítání mluví každý s každým), <b>Všichni se mnou</b> (všichni slyší zakladatele a můžou mu odpovídat, ale mezi sebou se neslyší), nebo jen zaškrtnutí hráči (slyší jen zakladatele a on je, ostatní mají ticho).</li>
 <li><b>Moje souboje</b> nahoře ukáže všechny souboje v této hře, poslední nahoře, vždy s celým pořadím všech hráčů, celkovým časem a časem na příklad. Váš řádek je zeleně. Až zakladatel hru ukončí, všechno se vynuluje; do zařízení se nic neukládá.</li>
 <li><b>Dělení (Půlík):</b> čísla jsou vždy vedle sebe a dělí se i se zbytkem. V nastavení <b>Desetinná místa</b> se volí 0–4: výsledek se spočítá jen na tolik míst a dál se nepočítá, nic se nezaokrouhluje (2 : 3 na 2 místa = 0,66). Při 0 místech se píše jen celá část (17 : 5 = 3). Od 1 místa je pod 9 vlevo od ⌫ desetinná čárka. Nuly na konci nevadí: 3,50 je totéž co 3,5.</li>
 <li>Do výsledku se dá klepnout a opravit jen část: <b>⌫</b> smaže číslici před kurzorem, <b>C</b> smaže celý výsledek a počítá se znovu.</li>
@@ -1267,10 +1331,13 @@ const hvHost=()=>{const D=DUEL,d=hvD();if(D&&D.host)return D.pid;return d&&typeo
 // koho zakladatel během počítání slyší (a kdo slyší jeho)
 function hvList(){const D=DUEL;if(!D)return'';if(D.host)return D.hva||'';const d=hvD(),h=hvHost(),L=h&&d&&d.live&&d.live[h];return L&&typeof L.hv==='string'?L.hv:''}
 const hvAllowed=id=>{const v=hvList();return v==='*'||v==='@'||!!v&&v.split(',').includes(id)};
-const hvCounting=()=>{const D=DUEL;return!!D&&(D.state!=='done'||!!(S&&S.started))};
+var HLASON=false; // zapnuté ovládání hlasem (var: hovor se může vykreslit dřív, než se sem dojde)
+const hvCounting=()=>{const D=DUEL;return!!D&&(D.state==='playing'||!!(S&&S.started))};
+// čeká na START: povídat si můžou ti, kdo čekají, spolu; s dopočítanými ne, ti už příklady znají
+const hvWaiting=()=>!!DUEL&&DUEL.state==='wait'&&!hvCounting();
 // během počítání je hovor zablokovaný; výjimka: zakladatel a ti, které zakladatel povolil (ti mluví jen se zakladatelem)
 // volba zakladatele: '' nikdo (ticho), '*' všichni se všemi, '@' všichni se zakladatelem (mezi sebou se neslyší), jinak seznam vybraných hráčů
-function hvBlocked(){const D=DUEL;if(!D||D.closed)return true;if(!hvCounting())return false;return D.host?!hvList():!hvAllowed(D.pid)}
+function hvBlocked(){const D=DUEL;if(!D||D.closed)return true;if(!hvCounting())return false;if(HLASON)return true;return D.host?!hvList():!hvAllowed(D.pid)}
 let HVTRY='';
 async function hvSetAllow(v){const D=DUEL;if(!D||!D.host||D.closed)return;D.hva=v;duelSave();const p=D.kod+'/live/'+D.pid;
   dbq(p+'/hv','PUT',v).catch(()=>dbq(p,'PUT',{k:-1,st:'w',ans:'',hv:v,t:TS}).catch(()=>{}));
@@ -1319,11 +1386,11 @@ async function hvLoop(){const H=HV,D=DUEL;if(!H)return;
   if(!D||D.closed||D.kod!==H.kod||D.pid!==H.pid){hvLeave();return}
   if(hvBlocked()){hvCheck();return}
   if(H.busy)return;H.busy=true;
-  const fr=hvCounting()?0:1;
+  const fr=hvCounting()?0:hvWaiting()?2:1;
   try{if(Date.now()-H.beat>5000||H.f!==fr){H.beat=Date.now();H.f=fr;await dbq(H.kod+'/hlas/'+H.pid,'PUT',{n:D.name,t:TS,g:H.g,f:fr})}
     const[hl,sg]=await Promise.all([dbq(H.kod+'/hlas'),dbq(H.kod+'/sig')]);if(HV!==H)return;
     const now=Date.now()+SOFF,act={};
-    const hp=hvHost(),all=hvList()==='*',pairOk=(id,x)=>all||fr&&x.f!==0||H.pid===hp&&hvAllowed(id)||id===hp&&hvAllowed(H.pid);
+    const hp=hvHost(),all=hvList()==='*',pairOk=(id,x)=>all||fr&&(x.f===undefined?1:x.f)===fr||H.pid===hp&&hvAllowed(id)||id===hp&&hvAllowed(H.pid);
     for(const[id,x]of Object.entries(hl||{}))if(id!==H.pid&&x&&x.g&&now-(x.t||0)<20000&&pairOk(id,x))act[id]=x;
     HVIN=Object.values(act).map(x=>x.n);
     // odešel, připojil se znovu, nebo se spojení dlouho nedaří: staré spojení pryč (nabízející pak pošle novou nabídku)
