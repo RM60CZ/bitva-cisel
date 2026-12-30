@@ -271,8 +271,6 @@ body.idleq #task{visibility:hidden}
 .top .endb:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
 /* horní lišta: tlačítka hned za nadpisem, bez zbytečné mezery, aby se vešla i NOVÁ HRA */
 .top .helpb,.top #endb{margin-left:0}.top h1{margin-right:10px}
-/* tlačítko zmenšit / zvětšit obrazovku */
-.top #fsb{display:inline-flex;align-items:center;justify-content:center;min-width:40px;padding:0 8px}.top #fsb[hidden]{display:none}
 .box .hkolo{margin:18px 0 2px;font:800 18px "Baloo 2",sans-serif;text-align:left}.box .hkolo .dm{display:block;font-size:13px}.box .hkolo b{color:var(--green)}.box .dres tr.vz td{color:var(--muted);font-weight:700}
 .box .dres td.p1{color:var(--sun)}.dlive:empty{display:none}.dlive .dres{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.dlive .dres th{font-size:12px;color:var(--muted);padding:2px 6px;border-bottom:2px solid var(--line);text-align:right;white-space:nowrap}.dlive .dres td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right;font-weight:800;white-space:nowrap}.dlive .dres th:nth-child(2),.dlive .dres td:nth-child(2){text-align:left}.dlive .dres tr.me td{background:color-mix(in srgb,var(--green) 30%,transparent)}.dlive .dres tr.vz td{color:var(--muted);font-weight:700}.dlive .dres td.p1{color:var(--sun)}.dlive .dwait{margin:6px 0 0;font-size:14px}.dlive .dm{display:none}.dlive h3.fin{margin:2px 0;font:800 18px "Baloo 2",sans-serif;color:var(--green);text-align:center}
 .box h3.fin{margin:6px 0 0;font:800 22px "Baloo 2",sans-serif;color:var(--green)}.dwait{color:var(--muted);font-weight:700}.box .dform{display:grid;gap:6px;justify-items:center;margin:10px 0}.box .dform .btn{margin:0}.box .kchk{display:flex;gap:10px;align-items:flex-start;text-align:left;margin:12px auto;max-width:420px;font-weight:700}.dwatch{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:6px 0;padding:8px 12px;border:2px dashed var(--sun);border-radius:14px;font-weight:700}.dwatch[hidden]{display:none}body.watching .pad{opacity:.45;pointer-events:none}.dwatch .wq{font-size:1.25em}.dwatch .wno{color:var(--coral)}.box .kchk select{margin-top:4px;min-width:12em}
@@ -299,7 +297,6 @@ body.idleq #task{visibility:hidden}
     <h1>Kouzelné počty – souboj</h1>
     <div class="whob trbx"><button class="endb listb trb" id="trb">Trénink za předchozích 10 dní</button><button class="endb listb trb" id="trd">Trénink dnes</button></div>
     <button class="endb listb helpb" id="helpb">Jak hrát?</button>
-    <button class="endb listb" id="fsb" type="button" hidden></button>
     <div class="seg themes" id="theme" role="group" aria-label="Vzhled"><button data-t="light" aria-label="Světlý režim" title="Světlý režim">☀️</button><button data-t="dark" aria-label="Tmavý režim" title="Tmavý režim">🌙</button></div>
     <button class="endb listb trb" id="histb">Moje souboje</button>
     <button class="endb duelb" id="duelb">VÝSLEDKY</button>
@@ -1434,7 +1431,7 @@ async function duelLive(d){const el=$('dlive'),D=DUEL,L=D&&D.last;
   if(!d){try{d=await dbq(D.kod)}catch(e){return}}
   if(DUEL!==D||D.last!==L||!d||!d.kola)return;if(D.state!=='done'||D.zrus===D.kolo){el.innerHTML='';return}
   el.innerHTML='<h4>Pořadí · '+cno(L.set,L.kolo)+'. souboj</h4>'+duelTable(d.kola[L.kolo],L,d.hraci,d.kolo)}
-function duelBar(){document.documentElement.classList.toggle('vehre',!!DUEL);chatRender();hvRender();if(!DUEL||DUEL.state!=='done'||!DUEL.last||DUEL.zrus===DUEL.kolo)$('dlive').innerHTML='';const b=$('duelbar');if(!DUEL){b.classList.remove('on');b.innerHTML='';return}const D=DUEL;b.classList.add('on');
+function duelBar(){chatRender();hvRender();if(!DUEL||DUEL.state!=='done'||!DUEL.last||DUEL.zrus===DUEL.kolo)$('dlive').innerHTML='';const b=$('duelbar');if(!DUEL){b.classList.remove('on');b.innerHTML='';return}const D=DUEL;b.classList.add('on');
   const st=D.state==='wait'?`<span>V souboji: <b id="dpl">${esc(D.name)}</b></span>`:D.state==='playing'?'<span class="dm">Počítáte. Výsledky ostatních uvidíte, až skončíte.</span>':(D.last?`<span>${cno(D.last.set,D.last.kolo)}. souboj ${D.last.res&&D.last.res.nd?'skončil, nedohráli jste':D.last.res&&D.last.res.od?'skončil, odešli jste':D.last.res&&D.last.res.vz?'skončil, vzdali jste se':'dopočítán'}${!D.last.sent?', odesílám…':''}.</span>`:'')+`<span>Ve hře: <b id="dpl">${esc(D.name)}</b></span>`+(D.host?'':`<span class="dm">Počkejte, až zakladatel spustí ${D.kolo?'další ':''}souboj.</span>`);
   b.innerHTML=`<span class="dkod">⚔ Kód <span class="dk">${D.kod}</span></span><div class="dinfo">${D.set&&D.kolo?(D.zrus===D.kolo?`<span class="dm">Hra ukončena, nic se nezapsalo.</span>`:`<span class="dm">${cno(D.set,D.kolo)}. souboj: ${esc(duelDesc(D.set))}</span>`):''}${st}</div><div class="dbtns">`+
     (D.host&&D.state!=='playing'?'<button class="gbtn" id="dShare" title="Poslat kamarádovi e-mailem odkaz na Souboj a kód hry">📨 Poslat e-mailem</button>':'')+
@@ -1719,32 +1716,6 @@ new MutationObserver(needLogin).observe($('modal'),{attributes:true,attributeFil
 new MutationObserver(needLogin).observe($('gate'),{attributes:true,attributeFilter:['class']});
 flowers();gateInit();duelInit();if(DUEL||canNew())kritOff();needLogin();
 }
-</script>
-<script>
-/* Celá obrazovka: zapne se až po přihlášení do hry (třída vehre na <html>), přihlašovací okno zůstává v normální velikosti.
-   Prohlížeč to dovolí jen po kliknutí nebo klávese, proto se ve hře zapíná při dotyku, když zrovna není zapnutá. Po odchodu ze hry se vypne.
-   Tlačítkem nahoře si hráč obrazovku zmenší; dokud ji stejným tlačítkem nezvětší, sama se už nezapne.
-   Zapíná se až po kliknutí (ne už při stisku), aby přepnutí nespolklo první stisknuté tlačítko nebo číslici. */
-(function(){var d=document,e=d.documentElement,b=d.getElementById('fsb'),r=e.requestFullscreen||e.webkitRequestFullscreen,x=d.exitFullscreen||d.webkitExitFullscreen,KEY='kpd-mala';
-if(!r||!x)return;
-var mala=false;try{mala=sessionStorage.getItem(KEY)==='1'}catch(_){}
-function pamatuj(v){mala=v;try{v?sessionStorage.setItem(KEY,'1'):sessionStorage.removeItem(KEY)}catch(_){}}
-function vehre(){return e.classList.contains('vehre')}
-function jeCela(){return !!(d.fullscreenElement||d.webkitFullscreenElement)}
-function ticho(p){if(p&&p.catch)p.catch(function(){})}
-function zapni(){if(jeCela())return;try{ticho(r.call(e,{navigationUI:'hide'}))}catch(_){}}
-function vypni(){if(!jeCela())return;try{ticho(x.call(d))}catch(_){}}
-function samo(){if(vehre()&&!mala)zapni()}
-function ikona(path){return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>'}
-function tlacitko(){var c=jeCela(),t=c?'Zmenšit obrazovku':'Na celou obrazovku';b.hidden=!vehre();b.title=t;b.setAttribute('aria-label',t);
-  b.innerHTML=ikona(c?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')}
-b.addEventListener('click',function(){if(jeCela()){pamatuj(true);vypni()}else{pamatuj(false);zapni()}});
-d.addEventListener('click',function(ev){if(!b.contains(ev.target))samo()},true);
-d.addEventListener('keydown',function(ev){if(ev.key!=='Escape'&&ev.target!==b)samo()},true);
-d.addEventListener('fullscreenchange',tlacitko);d.addEventListener('webkitfullscreenchange',tlacitko);
-var byl=vehre();
-new MutationObserver(function(){var je=vehre();if(je===byl)return;byl=je;if(je)samo();else{pamatuj(false);vypni()}tlacitko()}).observe(e,{attributes:true,attributeFilter:['class']});
-tlacitko()})();
 </script>
 </body>
 </html>
