@@ -715,7 +715,7 @@ function press(k){if(WATCH)return;
 
 // ===== OVLÁDÁNÍ HLASEM: výsledek se diktuje po číslicích =====
 const CISLA={nula:'0',nulu:'0',jedna:'1','jednu':'1','jeden':'1','jednička':'1',dva:'2','dvě':'2',dvojka:'2','tři':'3','trojka':'3','čtyři':'4','čtyřka':'4','pět':'5','pětka':'5','šest':'6','šestka':'6',sedm:'7',sedum:'7',sedmička:'7',sedmicka:'7',osm:'8',osum:'8',osmička:'8','devět':'9','devítka':'9',dvojnula:'00',trojnula:'000',dvoj:'00',troj:'000'};
-// z rozpoznané věty udělá povely pro hru; cokoli neznámého (sto, tisíc, milion…) zahodí celou větu, aby se nezapsalo špatné číslo
+// z rozpoznané věty udělá povely pro hru; bere jen číslice a povely, ostatní slova (miliarda, milion, tisíc…) přeskočí
 function hlasPovely(text,des){
   let t=' '+String(text).toLowerCase().trim().replace(/[!?;:]/g,' ').replace(/\.+(\s|$)/g,' ')+' ';
   if(/ nev[ií]m /.test(t))return['nevim'];
@@ -735,8 +735,7 @@ function hlasPovely(text,des){
     else if(/^(smazat|smaž|znovu)$/.test(x)){out.push('clr');if(/^(vše|všechno)$/.test(dalsi))i++}
     else if(d&&d.length===1&&+d>1&&/^(nuly|nul)$/.test(dalsi)){out.push(...'0'.repeat(+d));i++}
     else if(d)out.push(...d);
-    else if(x===','&&des)out.push(',');
-    else return cmd.length?cmd:null}
+    else if(x===','&&des)out.push(',')}
   return out}
 const povely=t=>t.toLowerCase().split(/[^a-zá-ž]+/).map(x=>/^(zpět|zpátky|spět)$/.test(x)?'del':/^(smazat|smaž|znovu)$/.test(x)?'clr':null).filter(Boolean);
 (function(){
@@ -960,7 +959,7 @@ $('helpb').onclick=()=>{if(busy||$('modal').classList.contains('on')&&!$('dName'
 <li>Tlačítko <b>VZDÁVÁM HRU</b> vedle NEVÍM ukončí po potvrzení celou vaši hru; ve výsledcích bude, že jste se vzdali.</li>
 <li><b>Chat</b> je na místě číselných kláves, když se nepočítá. Po stisku „Připravit se na start“ zmizí a jsou tam klávesy. Kdo dopočítá, tomu se chat hned objeví a může psát; ostatní zprávy uvidí, až skončí také. Každá zpráva ukazuje, kdo ji poslal. Zprávy úplně zmizí minutu poté, co všichni dopočítají.</li>
 <li>Až dopočítáte, uvidíte <b>výsledky ostatních</b>. Kdo ještě počítá, je vidí až potom. Pořadí: méně NEVÍM, pak kratší čas. Opravený výsledek se počítá stejně jako správný napoprvé.</li>
-<li><b>Hlas:</b> výsledek se dá i nadiktovat. Klikni nahoře na <b>Hlas</b> a povol mikrofon: tlačítko zmodrá a je na něm <b>připraven</b>. Po <b>START</b> je na něm <b>zapnuto</b> a hra píše číslice po jedné (víc nul i jako <b>tři nuly</b>, <b>dvoj</b> nebo <b>dvojnula</b> (00), <b>troj</b> nebo <b>trojnula</b> (000)); <b>zpět</b> smaže jednu číslici, <b>smazat</b> celý výsledek, <b>nevím</b> je totéž co NEVÍM. Kdo má hlas zapnutý, je po START z hovoru odpojený, i když zakladatel mluvení povolil.</li>
+<li><b>Hlas:</b> výsledek se dá i nadiktovat. Ostatní slova hra přeskočí, takže můžeš říkat i řády (<b>358 milionů</b> zapíše 358); všechny číslice ale musíš vyslovit, i nuly. Klikni nahoře na <b>Hlas</b> a povol mikrofon: tlačítko zmodrá a je na něm <b>připraven</b>. Po <b>START</b> je na něm <b>zapnuto</b> a hra píše číslice po jedné (víc nul i jako <b>tři nuly</b>, <b>dvoj</b> nebo <b>dvojnula</b> (00), <b>troj</b> nebo <b>trojnula</b> (000)); <b>zpět</b> smaže jednu číslici, <b>smazat</b> celý výsledek, <b>nevím</b> je totéž co NEVÍM. Kdo má hlas zapnutý, je po START z hovoru odpojený, i když zakladatel mluvení povolil.</li>
 <li><b>🎧 Hovor</b> pod lištou s kódem: hráči pod stejným kódem spolu můžou mluvit. Prohlížeč se poprvé zeptá na mikrofon. Do stisku <b>START</b> si spolu můžou povídat ti, kdo na start čekají. Kdo počítá, je z hovoru odpojený: neslyší ostatní a ostatní neslyší jeho. Až dopočítá, připojí se zase sám. Zakladatel si v liště hovoru může vybrat, kdo smí mluvit i během počítání: <b>Nikdo</b> (ticho, tak je to na začátku), <b>Všichni se všemi</b> (během počítání mluví každý s každým), <b>Všichni se mnou</b> (všichni slyší zakladatele a můžou mu odpovídat, ale mezi sebou se neslyší), nebo jen zaškrtnutí hráči (slyší jen zakladatele a on je, ostatní mají ticho).</li>
 <li><b>Moje souboje</b> nahoře ukáže všechny souboje v této hře, poslední nahoře, vždy s celým pořadím všech hráčů, celkovým časem a časem na příklad. Váš řádek je zeleně. Až zakladatel hru ukončí, všechno se vynuluje; do zařízení se nic neukládá.</li>
 <li><b>Dělení (Půlík):</b> čísla jsou vždy vedle sebe a dělí se i se zbytkem. V nastavení <b>Desetinná místa</b> se volí 0–4: výsledek se spočítá jen na tolik míst a dál se nepočítá, nic se nezaokrouhluje (2 : 3 na 2 místa = 0,66). Při 0 místech se píše jen celá část (17 : 5 = 3). Od 1 místa je pod 9 vlevo od ⌫ desetinná čárka. Nuly na konci nevadí: 3,50 je totéž co 3,5.</li>
