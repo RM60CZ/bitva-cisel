@@ -220,7 +220,7 @@ h1,h2,.big,.btn,.key{font-family:"Baloo 2",Nunito,system-ui,sans-serif}
 .top .outb{margin-left:0;border-color:var(--muted);color:var(--muted)}.top .outb:hover{background:var(--muted);color:var(--bg)}
 .whob{display:flex;flex-direction:column;align-items:center;gap:3px;align-self:flex-start}
 /* horní lišta v jednom řádku: tenčí nadpis, menší tlačítka a mezery; Nepřihlášený / Přihlásit úplně vpravo */
-.top{gap:6px 8px}.top h1{font:800 clamp(22px,2.6vw,34px)/1.05 Nunito,sans-serif;letter-spacing:-.03em}
+.top{gap:6px 8px}.top h1{font:800 clamp(19px,2.2vw,28px)/1.05 Nunito,sans-serif;letter-spacing:-.03em}
 .top .endb{font-size:13px;min-height:34px;padding:0 10px;border-radius:12px}.whob .endb{min-height:30px;padding:0 10px}
 .trbx .endb{font-size:12px;padding:0 8px}.top .who{font-size:15px}.top .themes button{font-size:16px;padding:3px 5px}.top .whob:not(.trbx){min-width:92px}@media(max-width:700px){.top .whob:not(.trbx){margin-left:auto}}.top .inb{border-color:var(--blue);color:var(--blue)}.top .inb:hover{background:var(--blue);color:#fff}.who{font-weight:800;font-size:18px}.mon,.gmon{touch-action:manipulation;user-select:none}.gmon{width:90px;margin:0 0 -8px auto}.gmon svg{width:100%;height:auto;display:block}
 .modal.on{display:grid}
@@ -301,7 +301,7 @@ body.idleq #task{visibility:hidden}
 <div class="wrap">
   <div class="top">
     <h1>Kouzelné počty – souboj</h1>
-    <div class="whob trbx"><button class="endb listb trb" id="trb">Trénink za předchozích 10 dní</button><button class="endb listb trb" id="trd">Trénink dnes</button></div>
+    <div class="whob trbx"><button class="endb listb trb" id="trb">10 dní zpět</button><button class="endb listb trb" id="trd">Dnes</button></div>
     <button class="endb listb helpb" id="helpb">Jak hrát?</button>
     <button class="endb listb" id="micb" type="button" aria-pressed="false" title="Ovládání hlasem. Prohlížeč může zvuk posílat k rozpoznání na servery svého výrobce." hidden><span>🎤 Hlas</span><small>vypnuto</small></button>
      <button class="endb listb" id="jazykb" type="button" title="Jakou řeč hra poslouchá: češtinu, nebo slovenštinu" hidden>CZ</button>
@@ -908,10 +908,10 @@ function dnes(){const td=dayKey(new Date()),T=getTrain(),isT=e=>MONS[e.m]&&dayKe
   return`<p class="rs10"><span>Dnes celkem: <b>${all?durM(all):'0 minut'}</b>${all>=CIL?' ✓ splnil cíl 10 minut':''}</span></p>${out.length?`<div class="rek">${out.join('')}</div>`:''}`}
 // okno Trénink dnes: jak si vedl dnes a rekordy (5 nejlepších, dnešní označené „dnes“)
 function todayReport(){
-  modal(`<button class="btn" id="tClose">Zavřít</button><h2>Trénink dnes</h2><p class="tper">${new Date().toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'numeric'})}</p>${dnes()}<p class="tz">Do Tréninku za předchozích 10 dní se dnešek započítá až po půlnoci. Rekordy se zapisují hned.</p><h3>Rekordy</h3>${rekordy(true)}`,true);
+  modal(`<button class="btn" id="tClose">Zavřít</button><h2>Trénink dnes</h2><p class="tper">${new Date().toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'numeric'})}</p>${dnes()}<p class="tz">Do přehledu 10 dní zpět se dnešek započítá až po půlnoci. Rekordy se zapisují hned.</p><h3>Rekordy</h3>${rekordy(true)}`,true);
   $('box').classList.add('trep');$('tClose').onclick=()=>$('modal').classList.remove('on')}
 function trainReport(){
-  // celé okno je za 10 PŘEDCHOZÍCH dní bez dneška (dnešek je v okně Trénink dnes a přidá se sem až po půlnoci)
+  // celé okno je za 10 PŘEDCHOZÍCH dní bez dneška (dnešek je v okně Dnes a přidá se sem až po půlnoci)
   const T=getTrain(),now=new Date(),st=startDay(),td=dayKey(now);
   // kalendář má vždy 10 dní; dny před začátkem jsou jen šedé a nehodnotí se
   const D=[...Array(10)].map((_,i)=>dayKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()-10+i)));
@@ -964,7 +964,7 @@ function trainReport(){
 <div><h3>⚠️ Co mu nejde</h3>${li(bad.map(c=>`${nm(c)}: ${why(c)}`))}</div></div>
 <div class="tbx"><div><h3>⏱️ Dal tomu málo času</h3>${li(little.map(x=>`<b>${x.M.n} ${x.M.s}</b> (${x.M.t}): ${x.ms?durM(x.ms):'vůbec'}`))}</div>
 <div><h3>💡 Nemusí už tolik</h3>${li(easy.map(c=>`${nm(c)} umí, zkusit víc číslic`))}</div></div>
-<p class="tz">Úspěšnost, chyby a vývoj se počítají zvlášť pro každou náročnost a počet příkladů, jen z dohraných sad. Nedohraná sada (ukončená předčasně nebo když se šašek vzdá) se sem nezapisuje a nepočítá se ani do času, její chyby jsou jen v části Rekordy a trénink a v přehledu Kde bylo nejvíc chyb. Do času se u jednoho příkladu počítá nejvýš 1 minuta, delší nečinnost ne. Hodnotí se ode dne první dohrané sady, nejvýš 10 dní zpět; po smazání výsledků se začíná znovu. Dnešek se nepočítá, přidá se až po půlnoci (je v okně Trénink dnes). Málo času = méně než půl minuty na den.</p>`,true);
+<p class="tz">Úspěšnost, chyby a vývoj se počítají zvlášť pro každou náročnost a počet příkladů, jen z dohraných sad. Nedohraná sada (ukončená předčasně nebo když se šašek vzdá) se sem nezapisuje a nepočítá se ani do času, její chyby jsou jen v části Rekordy a trénink a v přehledu Kde bylo nejvíc chyb. Do času se u jednoho příkladu počítá nejvýš 1 minuta, delší nečinnost ne. Hodnotí se ode dne první dohrané sady, nejvýš 10 dní zpět; po smazání výsledků se začíná znovu. Dnešek se nepočítá, přidá se až po půlnoci (je v okně Dnes). Málo času = méně než půl minuty na den.</p>`,true);
   $('box').classList.add('trep');$('tClose').onclick=()=>$('modal').classList.remove('on');
 }
 $('trb').onclick=()=>{if(busy||$('modal').classList.contains('on'))return;trainReport()};
