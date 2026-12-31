@@ -303,7 +303,7 @@ body.idleq #task{visibility:hidden}
     <h1>Kouzelné počty – souboj</h1>
     <div class="whob trbx"><button class="endb listb trb" id="trb">10 dní zpět</button><button class="endb listb trb" id="trd">Dnes</button></div>
     <button class="endb listb helpb" id="helpb">Jak hrát?</button>
-    <button class="endb listb" id="micb" type="button" aria-pressed="false" title="Ovládání hlasem. Prohlížeč může zvuk posílat k rozpoznání na servery svého výrobce." hidden><span>🎤 Hlas</span><small>vypnuto</small></button>
+    <button class="endb listb" id="micb" type="button" aria-pressed="false" title="Ovládání hlasem. Prohlížeč může zvuk posílat k rozpoznání na servery svého výrobce." hidden><span>🎤 HLAS?</span><small>vypnuto</small></button>
      <button class="endb listb" id="jazykb" type="button" title="Jakou řeč hra poslouchá: češtinu, nebo slovenštinu" hidden>CZ</button>
     <div class="seg themes" id="theme" role="group" aria-label="Vzhled"><button data-t="light" aria-label="Světlý režim" title="Světlý režim">☀️</button><button data-t="dark" aria-label="Tmavý režim" title="Tmavý režim">🌙</button></div>
     <button class="endb listb trb" id="histb">Moje souboje</button>
@@ -806,7 +806,7 @@ const povely=(t,sk)=>{const J=sk?RECI.sk:RECI.cs;return t.toLowerCase().split(/[
     b.hidden=jb.hidden=!DUEL;if(!DUEL&&HLASON)return vypni();
     const p=HLASON&&pocita()&&!document.hidden;if(p&&!rec)poslouchej();else if(!p&&rec)konec();
     const t=!HLASON?'vypnuto':pocita()?'zapnuto':'připraven';b.setAttribute('aria-pressed',String(HLASON));
-    b.classList.toggle('ceka',t==='připraven');if(t!==popis){popis=t;b.innerHTML='<span>🎤 Hlas</span><small>'+t+'</small>'}}
+    b.classList.toggle('ceka',t==='připraven');if(t!==popis){popis=t;b.innerHTML='<span>🎤 HLAS?</span><small>'+t+'</small>'}}
   function vypni(t){porucha=!!t;HLASON=false;konec();rekni(t||'');stav();if(DUEL){hvCheck();hvRender()}}
   b.onclick=async()=>{b.blur();if(zamek())return;porucha=false;if(HLASON){vypni();return}
     // o mikrofon se řekne hned, ne až po START
