@@ -808,16 +808,16 @@ const povely=(t,sk)=>{const J=sk?RECI.sk:RECI.cs;return t.toLowerCase().split(/[
     try{r.start()}catch(_){rec=null}}
   // vypnuto (před START bliká, ať si hráč vybere) / zapnuto (před START se ještě neposlouchá)
   // po START se hlas zapnout ani vypnout nedá (jen po poruše mikrofonu jde zkusit zapnout znovu)
-  let porucha=false;
+  let porucha=false,zmackl=false;/* zmackl: po prvním zmáčknutí už neblikat, do nového otevření hry */
   const zamek=()=>pocita()&&!porucha;
   function stav(){
     b.disabled=zamek();
     b.hidden=jb.hidden=!DUEL;if(!DUEL&&HLASON)return vypni();
     const p=HLASON&&pocita()&&!document.hidden;if(p&&!rec)poslouchej();else if(!p&&rec)konec();
     const t=!HLASON?'vypnuto':'zapnuto';b.setAttribute('aria-pressed',String(HLASON));
-    b.classList.toggle('ceka',!(pocita()));const n=pocita()?t:t+' ?';/* během hry je rozhodnuto, otazník zmizí */if(n!==popis){popis=n;b.innerHTML='<span>HLAS</span><small>'+n+'</small>'}}
+    b.classList.toggle('ceka',!zmackl&&!(pocita()));const n=pocita()?t:t+' ?';/* během hry je rozhodnuto, otazník zmizí */if(n!==popis){popis=n;b.innerHTML='<span>HLAS</span><small>'+n+'</small>'}}
   function vypni(t){porucha=!!t;HLASON=false;konec();rekni(t||'');stav();if(DUEL){hvCheck();hvRender()}}
-  b.onclick=async()=>{b.blur();if(zamek())return;porucha=false;if(HLASON){vypni();return}
+  b.onclick=async()=>{b.blur();if(zamek())return;zmackl=true;porucha=false;if(HLASON){vypni();return}
     // o mikrofon se řekne hned, ne až po START
     try{const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop())}catch(_){rekni('Mikrofon není povolený.');return}
     HLASON=true;rekni('');stav();hvCheck();hvRender()};
