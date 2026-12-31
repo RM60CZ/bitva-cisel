@@ -807,7 +807,8 @@ const povely=(t,sk)=>{const J=sk?RECI.sk:RECI.cs;return t.toLowerCase().split(/[
     const r=rec=new SR();r.lang=jazyk;r.continuous=true;r.interimResults=true;zaklad=hotovo=0;
     r.onresult=vysledky;
     r.onerror=e=>{if(e.error!=='no-speech'&&e.error!=='aborted')vypni(e.error==='not-allowed'?'Mikrofon není povolený.':'Rozpoznávání řeči teď nefunguje.')};
-    r.onend=()=>{if(rec===r)setTimeout(()=>{if(rec===r){rec=null;stav()}},300)};
+    const od=Date.now();/* zapnout hned znovu; jen když skončilo do vteřiny, chvilku počkat, ať se to netočí dokola */
+    r.onend=()=>{if(rec===r)setTimeout(()=>{if(rec===r){rec=null;stav()}},Date.now()-od>1000?0:300)};
     try{r.start()}catch(_){rec=null}}
   // vypnuto (před START bliká, ať si hráč vybere) / zapnuto (před START se ještě neposlouchá)
   // po START se hlas zapnout ani vypnout nedá (jen po poruše mikrofonu jde zkusit zapnout znovu)
