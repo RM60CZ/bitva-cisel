@@ -806,7 +806,7 @@ const povely=(t,sk)=>{const J=sk?RECI.sk:RECI.cs;return t.toLowerCase().split(/[
     b.hidden=jb.hidden=!DUEL;if(!DUEL&&HLASON)return vypni();
     const p=HLASON&&pocita()&&!document.hidden;if(p&&!rec)poslouchej();else if(!p&&rec)konec();
     const t=!HLASON?'vypnuto':'zapnuto';b.setAttribute('aria-pressed',String(HLASON));
-    b.classList.toggle('ceka',!HLASON&&!pocita());if(t!==popis){popis=t;b.innerHTML='<span>HLAS?</span><small>'+t+'</small>'}}
+    b.classList.toggle('ceka',!HLASON&&!pocita());const n=pocita()?'HLAS':'HLAS?';/* během hry je rozhodnuto, otazník zmizí */if(n+t!==popis){popis=n+t;b.innerHTML='<span>'+n+'</span><small>'+t+'</small>'}}
   function vypni(t){porucha=!!t;HLASON=false;konec();rekni(t||'');stav();if(DUEL){hvCheck();hvRender()}}
   b.onclick=async()=>{b.blur();if(zamek())return;porucha=false;if(HLASON){vypni();return}
     // o mikrofon se řekne hned, ne až po START
